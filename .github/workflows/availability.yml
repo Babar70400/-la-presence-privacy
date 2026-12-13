@@ -1,0 +1,26 @@
+name: Disponibilité La Présence
+on:
+  schedule:
+    - cron: '3-58/10 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: presence-readiness
+  cancel-in-progress: false
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Vérifier le stockage et Le Cercle à deux reprises en cas d’erreur
+        shell: bash
+        run: |
+          set -o pipefail
+          check() {
+            curl -fsS --proto "=https" --max-time 12 https://api.lapresence.fr/ready | jq -e '.ok == true' &&
+            curl -fsS --max-time 12 https://api.lapresence.fr/health | jq -e '.ok == true and .memory == "ready" and .family_circle == "ready"'
+          }
+          if ! check; then
+            sleep 30
+            check || { echo "::error::Stockage indisponible après deux contrôles"; exit 1; }
+          fi
