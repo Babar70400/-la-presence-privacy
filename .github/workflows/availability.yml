@@ -1,5 +1,8 @@
 name: Disponibilité La Présence
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/availability.yml', 'privacy.html']
   schedule:
     - cron: '3-58/10 * * * *'
   workflow_dispatch:
@@ -17,8 +20,8 @@ jobs:
         run: |
           set -o pipefail
           check() {
-            curl -fsS --proto "=https" --max-time 12 https://api.lapresence.fr/ready | jq -e '.ok == true' &&
-            curl -fsS --max-time 12 https://api.lapresence.fr/health | jq -e '.ok == true and .memory == "ready" and .family_circle == "ready"'
+            curl -fsS --proto "=https" --max-time 12 https://api.lapresence.fr/ready | jq -es 'length == 1 and (.[0] | .ok == true)' &&
+            curl -fsS --max-time 12 https://api.lapresence.fr/health | jq -es 'length == 1 and (.[0] | .ok == true and .memory == "ready" and .family_circle == "ready")'
           }
           if ! check; then
             sleep 30
